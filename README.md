@@ -35,7 +35,7 @@ isn't tested in a live game yet, so it starts off. Try it with `/shards auto on`
 how it goes.
 
 Settings: Esc > Options > AddOns > MeioShards, or `/shards settings`. Delete key:
-Esc > Options > Keybindings > AddOns > MeioShards. New extras start off.
+Esc > Options > Keybindings > AddOns > MeioShards.
 
 - `/shards trim`: delete the extra shards now; quiet, so it fits in your Drain Soul macro
 - `/shards cap <n>|off`: keep at most n shards
