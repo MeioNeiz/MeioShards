@@ -3,7 +3,7 @@
 Soul Shards filling your bags? One key deletes the ones over your cap, one per press, and a
 chat line tells you when you run out.
 
-For WoW Forever.
+For WoW Forever. Does one job: Soul Shards kept to your cap.
 
 ![Warlock bags: before, Soul Shards scattered among the loot and a full Soul Pouch; seven
 presses of the Meio Shards key later, one shard each, the 7 loose shards the pouch has no
@@ -35,7 +35,7 @@ isn't tested in a live game yet, so it starts off. Try it with `/shards auto on`
 how it goes.
 
 Settings: Esc > Options > AddOns > MeioShards, or `/shards settings`. Delete key:
-Esc > Options > Keybindings > AddOns > MeioShards.
+Esc > Options > Keybindings > AddOns > MeioShards. New extras start off.
 
 - `/shards trim`: delete the extra shards now; quiet, so it fits in your Drain Soul macro
 - `/shards cap <n>|off`: keep at most n shards
