@@ -1,5 +1,13 @@
 # Meio Shards
 
+## 1.4.2
+
+- The key (or a click) deletes one shard per press, since the game blocks a second delete
+  from the same press; the chat line says how many are left ("2 more to go: press again")
+  instead of an error
+- Auto delete now gets you down to your cap after a /reload or relog
+- Meio Bags' "bags full" line names the same shards the key will delete
+
 ## 1.4.1
 
 - Settings labels no longer cut short: "Loose shards", "Chat when low"

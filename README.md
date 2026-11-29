@@ -1,7 +1,7 @@
 # Meio Shards
 
-Soul Shards filling your bags? One key deletes the ones over your cap, and a chat line
-tells you when you run out.
+Soul Shards filling your bags? One key deletes the ones over your cap, one per press, and a
+chat line tells you when you run out.
 
 For WoW Forever.
 
@@ -11,8 +11,9 @@ and a chat line says "deleted 7 Soul Shards, kept 8"](docs/before-after.png)
 
 ## What it does
 
-Press its key to delete the shards you don't want. Out of the box it only deletes when you
-press the key, never on its own.
+Press its key to delete the shards you don't want, one per press (the game allows one
+delete per key press; the chat line says how many are left). Out of the box it only deletes
+when you press the key, never on its own.
 
 - Deletes the loose shards your full Soul Pouch has no room for, and any above your cap
   (20 by default), then moves loose shards that fit into the pouch

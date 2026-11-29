@@ -10,6 +10,8 @@
 -- Read-only API for other addons (MeioPlates' Drain Soul cue), no hooks needed:
 --   MeioShards.Count() -> shards in bags; MeioShards.Cap() -> cap or nil when off;
 --   MeioShards.WantsMore() -> true while below the cap (always, with no cap)
+--   MeioShards.Extra() -> shards the key deletes next: above the cap plus loose ones a
+--   full soul bag has no room for (as of the last bag scan)
 local ADDON, ns = ...
 local SLASH = "/shards"
 local SHARD = 6265
@@ -67,13 +69,16 @@ local USES = {
 local db, isWarlock, category
 local settings = {}
 local count, perBag, overflow = 0, {}, 0
--- shards auto trim never deletes: those at login and those brought from a bank, mail or trade;
--- lowered as shards are used
-local keep
+-- shards auto trim never deletes: those at first login and those brought from a bank, mail or
+-- trade; lowered as shards are used. Saved per character: a /reload or relog must not count
+-- the farmed extras as brought
+local keep, charKey
 local sourcing, sourceUntil = {}, 0
 local mapRefused, lastAuto = false, 0
 -- after an auto delete, until the bags rescan: a second key press would see the old count
 local autoWait = false
+-- GetTime() of the last delete: constant within a frame, so it marks the input that did it
+local deletedAt
 local wasLow, scanned
 -- login is silent: spells and bags arrive in pieces just after it
 local QUIET_AFTER_LOGIN = 10
@@ -114,6 +119,14 @@ local function Sourcing() return next(sourcing) ~= nil or GetTime() < sourceUnti
 local function AutoExtra()
   if not (db and db.auto and keep) then return 0 end
   return math.min(Extra(), math.max(0, count - keep))
+end
+
+local function SetKeep(n)
+  keep = n
+  if charKey then
+    db.keep = db.keep or {}
+    db.keep[charKey] = n
+  end
 end
 
 local function LastBag() return NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS or 4 end
@@ -251,8 +264,13 @@ local function Update()
   count, perBag, overflow = Scan()
   autoWait = false
   local quiet = GetTime() - loginAt < QUIET_AFTER_LOGIN
-  -- bags fill in over the first seconds: all of that is "at login"
-  if not keep or count < keep or (count > keep and (quiet or Sourcing())) then keep = count end
+  -- bags fill in over the first seconds: all of that is "at login", capped by last session's
+  local saved = db.keep and charKey and db.keep[charKey]
+  if quiet then
+    SetKeep(saved and math.min(saved, count) or count)
+  elseif not keep or count < keep or (count > keep and Sourcing()) then
+    SetKeep(count)
+  end
   local low = count < Needed()
   local cap = Cap()
   if low then
@@ -333,30 +351,31 @@ local function Tidy()
   return moved
 end
 
--- -> shards deleted, true when the client refused a delete
+-- One DeleteCursorItem per input: the client blocks a second one in the same hardware event
+-- (ADDON_ACTION_BLOCKED). -> shards deleted, true when the client refused the delete
 local function Delete(excess)
-  local deleted = 0
+  if excess <= 0 or deletedAt == GetTime() then return 0, false end
   for _, s in ipairs(TrimOrder()) do
-    if deleted >= excess then break end
     local info = C_Container.GetContainerItemInfo(s.bag, s.slot)
     local n = info and info.stackCount or 1
-    if info and info.itemID == SHARD and not info.isLocked and n <= excess - deleted then
+    if info and info.itemID == SHARD and not info.isLocked and n <= excess then
       C_Container.PickupContainerItem(s.bag, s.slot)
       local kind, id = GetCursorInfo()
       if kind ~= "item" or id ~= SHARD then
         ClearCursor()
-        break
+        return 0, false
       end
       DeleteCursorItem()
       -- refused: put it back rather than drop it in the next slot
       if CursorHasItem() then
         ClearCursor()
-        return deleted, true
+        return 0, true
       end
-      deleted = deleted + n
+      deletedAt = GetTime()
+      return n, false
     end
   end
-  return deleted, false
+  return 0, false
 end
 
 -- deletes the loose shards a full soul bag has no room for and any above the cap, then
@@ -370,6 +389,8 @@ local function Trim(quiet)
       and ": the extras go by themselves after the fight" or ": click again after the fight"))
     return true
   end
+  -- this press already took one (the auto trim's key watcher sees the delete key first)
+  if deletedAt == GetTime() then return true end
   if CursorHasItem() then
     Print(BAD .. "put down the item on your cursor first|r")
     return true
@@ -387,13 +408,15 @@ local function Trim(quiet)
     Print(MAP_LINE)
     return true
   end
-  if keep then keep = math.min(keep, count - deleted) end
+  if keep then SetKeep(math.min(keep, count - deleted)) end
   local moved = db.overflow and Tidy() or 0
   if excess > 0 and deleted == 0 then
     Print(BAD .. "could not delete any Soul Shards|r (try again in a moment)")
   elseif deleted > 0 then
+    local left = excess - deleted
     Print(("deleted %d Soul Shard%s, kept %d"):format(deleted, Plural(deleted), count - deleted)
-      .. (moved > 0 and (", moved %d into your soul bag"):format(moved) or ""))
+      .. (moved > 0 and (", moved %d into your soul bag"):format(moved) or "")
+      .. (left > 0 and ("; |cff999999%d more to go: press again|r"):format(left) or ""))
   elseif moved > 0 then
     Print(("moved %d Soul Shard%s into your soul bag"):format(moved, Plural(moved)))
   else
@@ -586,6 +609,7 @@ MeioShards = {
   Key = Key,
   Count = function() return count end,
   Cap = Cap,
+  Extra = function() return Extra() end,
   WantsMore = function() local cap = Cap() return not cap or count < cap end,
 }
 _G.ShardKeeper = MeioShards -- old name, still called by other addons and macros
@@ -740,6 +764,7 @@ events:SetScript("OnEvent", function(self, event, arg1)
     isWarlock = select(2, UnitClass("player")) == "WARLOCK"
     if not isWarlock then return end
     loginAt = GetTime()
+    charKey = UnitName("player") .. "-" .. GetRealmName()
     Style()
     Place()
     LearnSpells()
