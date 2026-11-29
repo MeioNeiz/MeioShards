@@ -5,9 +5,9 @@ chat line tells you when you run out.
 
 For WoW Forever.
 
-![Warlock bags: before, Soul Shards scattered among the loot and a full Soul Pouch; one
-press of the Meio Shards key later, the 7 loose shards the pouch has no room for are gone
-and a chat line says "deleted 7 Soul Shards, kept 8"](docs/before-after.png)
+![Warlock bags: before, Soul Shards scattered among the loot and a full Soul Pouch; seven
+presses of the Meio Shards key later, one shard each, the 7 loose shards the pouch has no
+room for are gone and the chat line says "deleted 1 Soul Shard, kept 8"](docs/before-after.png)
 
 ## What it does
 
